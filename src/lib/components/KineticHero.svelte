@@ -1,7 +1,12 @@
 <script lang="ts">
+	import type { Attachment } from 'svelte/attachments';
 	import type { ProfileData } from '#lib/data/profile.js';
 	import { createDynamicFavicon } from '#lib/dynamicFavicon.svelte.js';
-	import { KineticTypeController } from '#lib/kineticFonts.svelte.js';
+	import {
+		KineticTypeController,
+		MAX_SPEED_EXP,
+		MIN_SPEED_EXP
+	} from '#lib/kineticFonts.svelte.js';
 
 	interface Props {
 		profile: ProfileData;
@@ -14,6 +19,44 @@
 	let firstChars = $derived(Array.from(profile.firstName));
 	let lastChars = $derived(Array.from(profile.lastName));
 	let kinetic = $derived(new KineticTypeController(firstChars.length + lastChars.length));
+
+	let speedOpen = $state(false);
+	let speedTriggerEl: HTMLButtonElement | null = null;
+
+	let speedLabel = $derived(
+		kinetic.speedMultiplier < 1
+			? `${Number(kinetic.speedMultiplier.toFixed(2))}×`
+			: `${kinetic.speedMultiplier.toFixed(1)}×`
+	);
+	let speedPercent = $derived(
+		((kinetic.speedExp - MIN_SPEED_EXP) / (MAX_SPEED_EXP - MIN_SPEED_EXP)) * 100
+	);
+	let needleAngle = $derived(kinetic.speedExp * 30);
+
+	const dismissSpeedPopover: Attachment<HTMLElement> = (node) => {
+		if (!speedOpen) return;
+
+		const handlePointerDown = (event: PointerEvent) => {
+			if (event.target instanceof Node && !node.contains(event.target)) {
+				speedOpen = false;
+			}
+		};
+
+		const handleKeyDown = (event: KeyboardEvent) => {
+			if (event.key === 'Escape') {
+				speedOpen = false;
+				speedTriggerEl?.focus();
+			}
+		};
+
+		window.addEventListener('pointerdown', handlePointerDown);
+		window.addEventListener('keydown', handleKeyDown);
+
+		return () => {
+			window.removeEventListener('pointerdown', handlePointerDown);
+			window.removeEventListener('keydown', handleKeyDown);
+		};
+	};
 
 	const syncFavicon = createDynamicFavicon(() => ({
 		firstChar: firstChars[0] ?? 'S',
@@ -41,6 +84,89 @@
 					{kinetic.isPlaying ? 'PAUSE' : 'PLAY'}
 				</button>
 				<button type="button" class="ctrl-btn" onclick={() => kinetic.shuffleAll()}>SHUFFLE</button>
+				<div class="speed-control" {@attach dismissSpeedPopover}>
+					<button
+						bind:this={speedTriggerEl}
+						type="button"
+						class={['ctrl-btn', 'ctrl-btn--icon', speedOpen && 'ctrl-btn--active']}
+						aria-label="Geschwindigkeit anpassen"
+						aria-expanded={speedOpen}
+						aria-haspopup="dialog"
+						aria-controls="kinetic-speed-popover"
+						title="Geschwindigkeit ({speedLabel})"
+						onclick={() => (speedOpen = !speedOpen)}
+					>
+						<svg
+							class="speed-icon"
+							viewBox="0 0 16 16"
+							width="14"
+							height="14"
+							fill="none"
+							aria-hidden="true"
+						>
+							<path
+								d="M 2.67 11.9 A 5.75 5.75 0 1 1 13.33 11.9"
+								stroke="currentColor"
+								stroke-width="1.35"
+								stroke-linecap="square"
+							/>
+							<line
+								x1="8"
+								y1="9.75"
+								x2="8"
+								y2="5.25"
+								stroke="currentColor"
+								stroke-width="1.35"
+								stroke-linecap="square"
+								transform="rotate({needleAngle} 8 9.75)"
+							/>
+							<circle cx="8" cy="9.75" r="1.15" fill="currentColor" />
+						</svg>
+					</button>
+
+					{#if speedOpen}
+						<div
+							id="kinetic-speed-popover"
+							class="speed-popover"
+							role="dialog"
+							aria-label="Geschwindigkeit der Buchstabenwechsel"
+						>
+							<div class="speed-popover__header">
+								<label class="speed-popover__label" for="kinetic-speed-slider">SPEED</label>
+								<span class="speed-popover__readout">
+									<span>{speedLabel}</span>
+									<span class="speed-popover__ms">{kinetic.intervalMs}MS</span>
+								</span>
+							</div>
+
+							<input
+								id="kinetic-speed-slider"
+								class="speed-slider"
+								type="range"
+								min={MIN_SPEED_EXP}
+								max={MAX_SPEED_EXP}
+								step={0.05}
+								value={kinetic.speedExp}
+								aria-valuetext="{speedLabel} ({kinetic.intervalMs} ms)"
+								style="--fill: {speedPercent}%"
+								oninput={(e) => kinetic.setSpeedExp(e.currentTarget.valueAsNumber)}
+							/>
+
+							<div class="speed-popover__scale">
+								<span>SLOW</span>
+								<button
+									type="button"
+									class={['speed-popover__reset', kinetic.speedExp === 0 && 'is-default']}
+									title="Auf Standardgeschwindigkeit zurücksetzen"
+									onclick={() => kinetic.resetSpeed()}
+								>
+									1.0×
+								</button>
+								<span>FAST</span>
+							</div>
+						</div>
+					{/if}
+				</div>
 				<button type="button" class="ctrl-btn ctrl-btn--invert" onclick={onToggleTheme}>
 					{theme === 'dark' ? 'LIGHT' : 'DARK'}
 				</button>
@@ -164,13 +290,16 @@
 	.hero__controls {
 		display: flex;
 		flex-wrap: wrap;
-		align-items: center;
+		align-items: stretch;
 		gap: 0.35rem;
 	}
 
 	.ctrl-btn {
 		@include mono-label;
 		@include focus-ring;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
 		padding: 0.32rem 0.6rem;
 		border: $hairline solid var(--line);
 		color: var(--fg-muted);
@@ -185,6 +314,16 @@
 		}
 	}
 
+	.ctrl-btn--icon {
+		padding: 0.32rem 0.48rem;
+	}
+
+	.ctrl-btn--active {
+		border-color: var(--fg);
+		color: var(--fg);
+		background: var(--bg-elevated);
+	}
+
 	.ctrl-btn--invert {
 		background: var(--invert-bg);
 		color: var(--invert-fg);
@@ -193,6 +332,133 @@
 		&:hover {
 			opacity: 0.86;
 			color: var(--invert-fg);
+		}
+	}
+
+	.speed-control {
+		position: relative;
+		display: inline-flex;
+	}
+
+	.speed-icon {
+		display: block;
+		flex-shrink: 0;
+	}
+
+	.speed-popover {
+		position: absolute;
+		top: calc(100% + 0.45rem);
+		right: 0;
+		z-index: 30;
+		width: 13.75rem;
+		padding: 0.8rem 0.85rem 0.72rem;
+		background: var(--bg-elevated);
+		border: $hairline solid var(--line-strong);
+		box-shadow: 0 14px 36px rgba(0, 0, 0, 0.28);
+		display: flex;
+		flex-direction: column;
+		gap: 0.65rem;
+	}
+
+	.speed-popover__header {
+		@include mono-label;
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 0.5rem;
+	}
+
+	.speed-popover__label {
+		color: var(--fg-muted);
+	}
+
+	.speed-popover__readout {
+		display: inline-flex;
+		align-items: baseline;
+		gap: 0.4rem;
+		color: var(--fg);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.speed-popover__ms {
+		font-size: 0.64rem;
+		color: var(--fg-subtle);
+	}
+
+	.speed-slider {
+		@include focus-ring;
+		width: 100%;
+		height: 1.15rem;
+		appearance: none;
+		background: transparent;
+		cursor: pointer;
+
+		&::-webkit-slider-runnable-track {
+			height: 2px;
+			background: linear-gradient(
+				to right,
+				var(--fg) var(--fill),
+				var(--line-strong) var(--fill)
+			);
+		}
+
+		&::-webkit-slider-thumb {
+			appearance: none;
+			width: 10px;
+			height: 14px;
+			margin-top: -6px;
+			background: var(--fg);
+			border: none;
+			border-radius: 0;
+			transition: transform $transition-fast;
+		}
+
+		&:hover::-webkit-slider-thumb {
+			transform: scaleY(1.12);
+		}
+
+		&::-moz-range-track {
+			height: 2px;
+			background: var(--line-strong);
+			border: none;
+			border-radius: 0;
+		}
+
+		&::-moz-range-progress {
+			height: 2px;
+			background: var(--fg);
+		}
+
+		&::-moz-range-thumb {
+			width: 10px;
+			height: 14px;
+			background: var(--fg);
+			border: none;
+			border-radius: 0;
+		}
+	}
+
+	.speed-popover__scale {
+		@include mono-label;
+		font-size: 0.62rem;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		color: var(--fg-subtle);
+	}
+
+	.speed-popover__reset {
+		@include focus-ring;
+		color: var(--fg-muted);
+		padding: 0.1rem 0.25rem;
+		transition: color $transition-fast;
+
+		&:hover {
+			color: var(--fg);
+		}
+
+		&.is-default {
+			color: var(--fg-subtle);
 		}
 	}
 

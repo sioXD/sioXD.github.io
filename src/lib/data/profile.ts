@@ -38,7 +38,7 @@ export const profile: ProfileData = {
 	statement:
 		'Entwicklung präziser Software, Automatisierung und Web-Architekturen — von Embedded-Python und Rust bis zu Full-Stack-Systemen.',
 	location: 'Baden-Württemberg, DE',
-	status: 'Im Studium · Offen für Werkstudentenstelle & Praktikum',
+	status: 'Im Studium (Informatik, 2024–2027)',
 	email: 'simon.ziegler55@gmail.com',
 	githubHandle: 'sioXD',
 	githubUrl: 'https://github.com/sioXD',

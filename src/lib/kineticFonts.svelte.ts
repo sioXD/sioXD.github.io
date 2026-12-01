@@ -28,6 +28,10 @@ export const FONT_SPECIMENS: FontSpecimen[] = [
 	{ id: 'tilt', label: 'Tilt Warp' }
 ];
 
+export const BASE_INTERVAL_MS = 140;
+export const MIN_SPEED_EXP = -2;
+export const MAX_SPEED_EXP = 2;
+
 function nextRandomIndex(current: number): number {
 	const offset = 1 + Math.floor(Math.random() * (FONT_SPECIMENS.length - 1));
 	return (current + offset) % FONT_SPECIMENS.length;
@@ -39,12 +43,31 @@ export class KineticTypeController {
 	mode = $state<'glyph' | 'unison'>('glyph');
 	unisonIndex = $state(0);
 	lastSpecimenLabel = $state('Instrument Serif');
+	speedExp = $state(0);
 
 	#glyphCount: number;
 	#tickCounter = 0;
+	#lastTickAt = 0;
 
 	constructor(glyphCount: number) {
 		this.#glyphCount = Math.max(glyphCount, 12);
+	}
+
+	get speedMultiplier(): number {
+		return 2 ** this.speedExp;
+	}
+
+	get intervalMs(): number {
+		return Math.max(25, Math.round(BASE_INTERVAL_MS / this.speedMultiplier));
+	}
+
+	setSpeedExp(exp: number) {
+		if (!Number.isFinite(exp)) return;
+		this.speedExp = Math.min(MAX_SPEED_EXP, Math.max(MIN_SPEED_EXP, exp));
+	}
+
+	resetSpeed() {
+		this.speedExp = 0;
 	}
 
 	getSpecimen(globalIndex: number): FontSpecimen {
@@ -102,21 +125,32 @@ export class KineticTypeController {
 		this.isPlaying = !this.isPlaying;
 		if (this.isPlaying) {
 			this.#tickCounter = 0;
+			this.#lastTickAt = performance.now();
 			this.#step();
 		}
 	}
 
 	readonly ticker: Attachment = () => {
-		const timer = window.setInterval(() => {
-			if (!this.isPlaying) return;
-			this.#tickCounter += 1;
+		const interval = this.intervalMs;
+		const elapsed = this.#lastTickAt ? performance.now() - this.#lastTickAt : 0;
+		const initialDelay = Math.max(0, interval - elapsed);
 
-			if (this.mode === 'unison' && this.#tickCounter % 3 !== 0) {
-				return;
-			}
-			this.#step();
-		}, 140);
+		let timer = 0;
+		const schedule = (delay: number) => {
+			timer = window.setTimeout(() => {
+				this.#lastTickAt = performance.now();
+				if (this.isPlaying) {
+					this.#tickCounter += 1;
+					if (this.mode !== 'unison' || this.#tickCounter % 3 === 0) {
+						this.#step();
+					}
+				}
+				schedule(interval);
+			}, delay);
+		};
 
-		return () => window.clearInterval(timer);
+		schedule(initialDelay);
+
+		return () => window.clearTimeout(timer);
 	};
 }
