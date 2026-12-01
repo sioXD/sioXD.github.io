@@ -9,7 +9,6 @@ interface CanvasFontConfig {
 const CANVAS_FONTS: Record<string, CanvasFontConfig> = {
 	space: { font: '700 33px "Space Grotesk", sans-serif' },
 	serif: { font: 'italic 400 40px "Instrument Serif", Georgia, serif', yOffset: 1 },
-	syne: { font: '800 31px "Syne", sans-serif' },
 	pixel: { font: '400 26px "Silkscreen", monospace', yOffset: 1 },
 	anton: { font: '400 36px "Anton", sans-serif', yOffset: 1 },
 	major: { font: '400 29px "Major Mono Display", monospace' },

@@ -289,12 +289,6 @@
 		font-size: 1.16em;
 	}
 
-	.glyph--syne {
-		font-family: $font-syne;
-		font-weight: 800;
-		font-size: 0.94em;
-	}
-
 	.glyph--pixel {
 		font-family: $font-pixel;
 		font-weight: 400;

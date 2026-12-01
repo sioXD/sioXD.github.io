@@ -8,7 +8,6 @@ export interface FontSpecimen {
 export const FONT_SPECIMENS: FontSpecimen[] = [
 	{ id: 'space', label: 'Space Grotesk' },
 	{ id: 'serif', label: 'Instrument Serif' },
-	{ id: 'syne', label: 'Syne Bold' },
 	{ id: 'pixel', label: 'Silkscreen' },
 	{ id: 'anton', label: 'Anton Condensed' },
 	{ id: 'major', label: 'Major Mono' },
