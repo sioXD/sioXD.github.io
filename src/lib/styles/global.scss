@@ -12,20 +12,22 @@
 	--invert-fg: #080809;
 	--accent: #e5ff00;
 	--grid-line: rgba(244, 244, 241, 0.035);
+	--card-shadow-hover: 0 8px 24px rgba(0, 0, 0, 0.28);
 }
 
 [data-theme='light'] {
-	--bg: #f5f4f0;
-	--bg-elevated: #eceae3;
+	--bg: #f8f8f6;
+	--bg-elevated: #ffffff;
 	--fg: #0c0c0e;
 	--fg-muted: #5a5a63;
 	--fg-subtle: #8b8b94;
-	--line: rgba(12, 12, 14, 0.14);
-	--line-strong: rgba(12, 12, 14, 0.38);
+	--line: rgba(12, 12, 14, 0.12);
+	--line-strong: rgba(12, 12, 14, 0.32);
 	--invert-bg: #0c0c0e;
-	--invert-fg: #f5f4f0;
+	--invert-fg: #f8f8f6;
 	--accent: #1d4ed8;
-	--grid-line: rgba(12, 12, 14, 0.04);
+	--grid-line: rgba(12, 12, 14, 0.035);
+	--card-shadow-hover: 0 8px 24px rgba(12, 12, 14, 0.05);
 }
 
 *,

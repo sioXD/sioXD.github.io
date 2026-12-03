@@ -56,104 +56,79 @@
 		</div>
 	</div>
 
-	<div class="projects__columns" aria-hidden="true">
-		<div class="projects__columns-inner">
-			<span>NO.</span>
-			<span>PROJECT / DESCRIPTION</span>
-			<span>DISCIPLINE</span>
-			<span>STACK</span>
-			<span class="align-right">SOURCE</span>
-		</div>
-	</div>
+	<div class="projects__body">
+		<div class="project-grid">
+			{#each visibleProjects as project (project.id)}
+				{@const isOpen = expandedId === project.id}
+				{@const hostLabel = (project.host ?? 'GitHub').toUpperCase()}
+				<article class={['project-card', isOpen && 'is-open']}>
+					<div class="project-card__top">
+						<span class="project-card__index">{project.index} // {project.year}</span>
+						<span class="project-card__lang">{project.language}</span>
+					</div>
 
-	<div class="ledger">
-		{#each visibleProjects as project (project.id)}
-			{@const isOpen = expandedId === project.id}
-			<article class={['ledger-row', isOpen && 'is-open']}>
-				<div class="ledger-row__main">
-					<button
-						type="button"
-						class="ledger-row__trigger"
-						aria-expanded={isOpen}
-						onclick={() => toggleExpand(project.id)}
-					>
-						<span class="ledger-row__index">{project.index}</span>
+					<div class="project-card__content">
+						<p class="project-card__cat">{project.category}</p>
+						<h3 class="project-card__title">
+							<a
+								class="project-card__title-link"
+								href={project.repoUrl}
+								target="_blank"
+								rel="external noreferrer"
+							>
+								{project.title}
+							</a>
+						</h3>
+						<p class="project-card__desc">{project.description}</p>
+					</div>
 
-						<span class="ledger-row__identity">
-							<span class="ledger-row__title">{project.title}</span>
-							<span class="ledger-row__desc">{project.description}</span>
-						</span>
+					<ul class="stack-list" aria-label="Technologien">
+						{#each project.techStack as tech (tech)}
+							<li>{tech}</li>
+						{/each}
+					</ul>
 
-						<span class="ledger-row__meta">
-							<span class="ledger-row__cat">{project.category}</span>
-							<span class="ledger-row__year">{project.year}</span>
-						</span>
+					{#if isOpen}
+						<div class="project-card__details">
+							<p class="details-label">ARCHITECTURE & FOCUS</p>
+							<p class="details-text">{project.architectureNote}</p>
+						</div>
+					{/if}
 
-						<span class="ledger-row__lang">{project.language}</span>
-					</button>
-
-					<div class="ledger-row__actions">
+					<div class="project-card__footer">
 						<button
 							type="button"
-							class="action-toggle"
+							class="card-btn"
 							aria-expanded={isOpen}
-							aria-label={isOpen ? 'Details schließen' : 'Details öffnen'}
 							onclick={() => toggleExpand(project.id)}
 						>
-							{isOpen ? '−' : '+'}
+							{isOpen ? 'DETAILS −' : 'DETAILS +'}
 						</button>
 
-						<a class="repo-link" href={project.repoUrl} target="_blank" rel="external noreferrer">
-							REPO ↗
-						</a>
-					</div>
-				</div>
-
-				{#if isOpen}
-					<div class="ledger-row__drawer">
-						<div class="ledger-row__drawer-inner">
-							<div class="drawer-block">
-								<p class="drawer-label">ARCHITECTURE & FOCUS</p>
-								<p class="drawer-text">{project.architectureNote}</p>
-							</div>
-
-							<div class="drawer-block">
-								<p class="drawer-label">TECHNOLOGIES</p>
-								<ul class="stack-list">
-									{#each project.techStack as tech (tech)}
-										<li>{tech}</li>
-									{/each}
-								</ul>
-							</div>
-
-							<div class="drawer-block drawer-block--links">
-								<p class="drawer-label">DIRECT ACCESS</p>
-								<div class="drawer-links">
-									<a
-										class="drawer-link"
-										href={project.repoUrl}
-										target="_blank"
-										rel="external noreferrer"
-									>
-										OPEN {(project.host ?? 'GitHub').toUpperCase()} REPOSITORY ↗
-									</a>
-									{#if project.liveUrl}
-										<a
-											class="drawer-link"
-											href={project.liveUrl}
-											target="_blank"
-											rel="external noreferrer"
-										>
-											OPEN LIVE BUILD ↗
-										</a>
-									{/if}
-								</div>
-							</div>
+						<div class="project-card__links">
+							{#if project.liveUrl}
+								<a
+									class="card-link"
+									href={project.liveUrl}
+									target="_blank"
+									rel="external noreferrer"
+								>
+									LIVE ↗
+								</a>
+							{/if}
+							<a
+								class="card-link card-link--primary"
+								href={project.repoUrl}
+								target="_blank"
+								rel="external noreferrer"
+							>
+								{hostLabel} ↗
+							</a>
 						</div>
 					</div>
-				{/if}
-			</article>
-		{/each}
+				</article>
+			{/each}
+		</div>
 	</div>
 </section>
 
@@ -220,272 +195,227 @@
 			border-color $transition-fast;
 
 		&:hover {
-			border-color: var(--fg);
+			background: var(--bg-elevated);
+			border-color: var(--line-strong);
 			color: var(--fg);
 		}
 	}
 
 	.filter-btn.is-active {
-		background: var(--invert-bg);
-		color: var(--invert-fg);
-		border-color: var(--invert-bg);
-	}
-
-	.projects__columns {
-		display: none;
-		border-bottom: $hairline solid var(--line);
-
-		@include respond-to(md) {
-			display: block;
-		}
-	}
-
-	.projects__columns-inner {
-		@include container;
-		@include mono-label;
-		color: var(--fg-subtle);
-		display: grid;
-		grid-template-columns: 3.75rem 1fr 11rem 7.5rem 7.5rem;
-		gap: 1.25rem;
-		padding-block: 0.75rem;
-	}
-
-	.align-right {
-		text-align: right;
-	}
-
-	.ledger-row {
-		border-bottom: $hairline solid var(--line);
-		transition:
-			background-color $transition-fast,
-			color $transition-fast;
-
-		&:not(.is-open):hover {
-			background: var(--invert-bg);
-			color: var(--invert-fg);
-
-			.ledger-row__title {
-				font-family: $font-serif;
-				font-style: italic;
-				font-weight: 400;
-				transform: translateX(6px);
-			}
-
-			.ledger-row__desc,
-			.ledger-row__index,
-			.ledger-row__year,
-			.ledger-row__cat {
-				color: var(--invert-fg);
-				opacity: 0.82;
-			}
-
-			.ledger-row__lang,
-			.action-toggle,
-			.repo-link {
-				border-color: var(--invert-fg);
-				color: var(--invert-fg);
-			}
-		}
-	}
-
-	.ledger-row.is-open {
 		background: var(--bg-elevated);
 		color: var(--fg);
-
-		.ledger-row__title {
-			font-family: $font-serif;
-			font-style: italic;
-			font-weight: 400;
-		}
-
-		.action-toggle,
-		.repo-link,
-		.drawer-link {
-			transition:
-				background-color $transition-fast,
-				color $transition-fast,
-				border-color $transition-fast;
-
-			&:hover {
-				background: var(--invert-bg);
-				color: var(--invert-fg);
-				border-color: var(--invert-bg);
-			}
-		}
+		border-color: var(--fg);
 	}
 
-	.ledger-row__main {
+	.projects__body {
 		@include container;
+		padding-top: 2rem;
+
+		@include respond-to(md) {
+			padding-top: 2.5rem;
+		}
+	}
+
+	.project-grid {
 		display: grid;
-		grid-template-columns: 1fr auto;
-		align-items: center;
+		grid-template-columns: 1fr;
 		gap: 1rem;
-		padding-block: 1.4rem;
+		align-items: stretch;
 
-		@include respond-to(md) {
+		@include respond-to(sm) {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: 1.15rem;
+		}
+
+		@include respond-to(lg) {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
 			gap: 1.25rem;
-			padding-block: 1.65rem;
 		}
 	}
 
-	.ledger-row__trigger {
-		@include focus-ring;
-		text-align: left;
-		display: grid;
-		grid-template-columns: 2.5rem 1fr;
-		gap: 0.65rem 1rem;
-		align-items: baseline;
-
-		@include respond-to(md) {
-			grid-template-columns: 3.75rem 1fr 11rem 7.5rem;
-			gap: 1.25rem;
-			align-items: center;
-		}
-	}
-
-	.ledger-row__index {
-		@include mono-label;
-		color: var(--fg-muted);
-		font-size: 0.8rem;
-	}
-
-	.ledger-row__identity {
+	.project-card {
 		display: flex;
 		flex-direction: column;
-		gap: 0.35rem;
+		gap: 1.1rem;
+		padding: 1.35rem;
+		background: transparent;
+		border: $hairline solid var(--line);
+		transition:
+			background-color $transition-base,
+			border-color $transition-base,
+			box-shadow $transition-base,
+			transform $transition-base;
+
+		&:hover {
+			background: var(--bg-elevated);
+			border-color: var(--line-strong);
+			box-shadow: var(--card-shadow-hover);
+			transform: translateY(-2px);
+
+			.project-card__index {
+				color: var(--fg);
+			}
+		}
+
+		&.is-open {
+			background: var(--bg-elevated);
+			border-color: var(--line-strong);
+			box-shadow: var(--card-shadow-hover);
+		}
 	}
 
-	.ledger-row__title {
-		font-size: clamp(1.2rem, 2.2vw, 1.65rem);
+	.project-card__top {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.75rem;
+		padding-bottom: 0.85rem;
+		border-bottom: $hairline solid var(--line);
+	}
+
+	.project-card__index {
+		@include mono-label;
+		color: var(--fg-muted);
+		transition: color $transition-fast;
+	}
+
+	.project-card__lang {
+		@include mono-label;
+		font-size: 0.66rem;
+		color: var(--fg-muted);
+		padding: 0.2rem 0.5rem;
+		border: $hairline solid var(--line);
+	}
+
+	.project-card__content {
+		display: flex;
+		flex-direction: column;
+		gap: 0.45rem;
+	}
+
+	.project-card__cat {
+		@include mono-label;
+		font-size: 0.68rem;
+		color: var(--fg-subtle);
+	}
+
+	.project-card__title {
+		font-size: clamp(1.18rem, 1.6vw, 1.38rem);
 		font-weight: 600;
 		letter-spacing: -0.02em;
-		line-height: 1.15;
+		line-height: 1.2;
 		word-break: break-word;
-		transition: transform $transition-base;
 	}
 
-	.ledger-row__desc {
+	.project-card__title-link {
+		@include focus-ring;
+		display: inline-block;
+		transition: opacity $transition-fast;
+
+		&:hover {
+			text-decoration: underline;
+			text-underline-offset: 4px;
+			text-decoration-thickness: 1px;
+		}
+	}
+
+	.project-card__desc {
 		font-size: 0.9rem;
+		line-height: 1.55;
 		color: var(--fg-muted);
-		max-width: 58ch;
-	}
-
-	.ledger-row__meta {
-		grid-column: 2;
-		display: flex;
-		align-items: center;
-		gap: 0.75rem;
-
-		@include respond-to(md) {
-			grid-column: auto;
-			flex-direction: column;
-			align-items: flex-start;
-			gap: 0.2rem;
-		}
-	}
-
-	.ledger-row__cat {
-		@include mono-label;
-		color: var(--fg);
-	}
-
-	.ledger-row__year {
-		@include mono-label;
-		color: var(--fg-subtle);
-	}
-
-	.ledger-row__lang {
-		@include mono-label;
-		grid-column: 2;
-		justify-self: start;
-		padding: 0.24rem 0.55rem;
-		border: $hairline solid var(--line);
-
-		@include respond-to(md) {
-			grid-column: auto;
-		}
-	}
-
-	.ledger-row__actions {
-		display: flex;
-		align-items: center;
-		gap: 0.45rem;
-		justify-self: end;
-	}
-
-	.action-toggle {
-		@include mono-label;
-		@include focus-ring;
-		width: 2.15rem;
-		height: 2.15rem;
-		display: inline-grid;
-		place-items: center;
-		border: $hairline solid var(--line);
-		font-size: 0.95rem;
-	}
-
-	.repo-link {
-		@include mono-label;
-		@include focus-ring;
-		padding: 0.52rem 0.78rem;
-		border: $hairline solid var(--line);
-		white-space: nowrap;
-	}
-
-	.ledger-row__drawer {
-		border-top: $hairline dashed var(--line);
-	}
-
-	.ledger-row__drawer-inner {
-		@include container;
-		display: grid;
-		gap: 1.5rem;
-		padding-block: 1.5rem 1.85rem;
-
-		@include respond-to(md) {
-			grid-template-columns: 1.35fr 1fr auto;
-			padding-left: calc(2.5rem + 5rem);
-			gap: 2.25rem;
-		}
-	}
-
-	.drawer-label {
-		@include mono-label;
-		color: var(--fg-subtle);
-		margin-bottom: 0.55rem;
-	}
-
-	.drawer-text {
-		font-size: 0.92rem;
-		color: var(--fg-muted);
-		max-width: 52ch;
 	}
 
 	.stack-list {
 		list-style: none;
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.4rem;
+		gap: 0.35rem;
 
 		li {
 			@include mono-label;
-			padding: 0.25rem 0.55rem;
+			font-size: 0.65rem;
+			color: var(--fg-muted);
+			padding: 0.22rem 0.48rem;
 			border: $hairline solid var(--line);
 		}
 	}
 
-	.drawer-links {
+	.project-card__details {
+		padding-top: 0.95rem;
+		border-top: $hairline dashed var(--line);
 		display: flex;
 		flex-direction: column;
-		gap: 0.45rem;
-		align-items: flex-start;
+		gap: 0.4rem;
 	}
 
-	.drawer-link {
+	.details-label {
+		@include mono-label;
+		font-size: 0.66rem;
+		color: var(--fg-subtle);
+	}
+
+	.details-text {
+		font-size: 0.87rem;
+		line-height: 1.55;
+		color: var(--fg-muted);
+	}
+
+	.project-card__footer {
+		margin-top: auto;
+		padding-top: 0.95rem;
+		border-top: $hairline solid var(--line);
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.75rem;
+	}
+
+	.card-btn {
 		@include mono-label;
 		@include focus-ring;
-		padding: 0.5rem 0.85rem;
-		border: $hairline solid var(--line-strong);
+		font-size: 0.68rem;
+		color: var(--fg-muted);
+		padding: 0.35rem 0.55rem;
+		border: $hairline solid transparent;
+		margin-left: -0.55rem;
+		transition:
+			color $transition-fast,
+			border-color $transition-fast,
+			background-color $transition-fast;
+
+		&:hover {
+			color: var(--fg);
+			border-color: var(--line);
+		}
+	}
+
+	.project-card__links {
+		display: flex;
+		align-items: center;
+		gap: 0.4rem;
+	}
+
+	.card-link {
+		@include mono-label;
+		@include focus-ring;
+		font-size: 0.68rem;
+		color: var(--fg-muted);
+		padding: 0.38rem 0.65rem;
+		border: $hairline solid var(--line);
 		white-space: nowrap;
+		transition:
+			color $transition-fast,
+			border-color $transition-fast,
+			background-color $transition-fast;
+
+		&:hover {
+			color: var(--fg);
+			border-color: var(--line-strong);
+			background: var(--bg);
+		}
+	}
+
+	.card-link--primary {
+		color: var(--fg);
 	}
 </style>
